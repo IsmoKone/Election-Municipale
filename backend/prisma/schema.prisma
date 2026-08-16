@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Region {
+  id_region        Int               @id @default(autoincrement())
+  lib_reg          String
+  circonscriptions Circonscription[]
+  dossiers         Dossier[]
+}
+
+model Circonscription {
+  id_circon  Int       @id @default(autoincrement())
+  lib_circon String
+  id_region  Int
+  quotaMax   Int       @default(5)
+  region     Region    @relation(fields: [id_region], references: [id_region])
+  dossiers   Dossier[]
+}
+
+model Dossier {
+  id_dossier               Int                     @id @default(autoincrement())
+  num_dossier              String                  @unique
+  dateDepot                DateTime
+  heureDepot               String
+  idUtil                   Int?
+  intituleDoss             String
+  sigle                    String?
+  urlSymbol                String?
+  id_circon                Int
+  id_box                   Int?
+  id_commission            Int?
+  id_region                Int
+  contactDeposant          String
+  nomDuDeposant            String
+  id_parti                 Int
+  statut                   StatutValidation        @default(EN_ATTENTE)
+  couleur1                 Json?
+  couleur2                 Json?
+  couleur3                 Json?
+  nombreConseillersDeclare Int                     @default(0)
+  bordereaux               BordereauTransmission[]
+  conseillers              Conseiller[]
+  utilisateur              Utilisateur?            @relation(fields: [idUtil], references: [idUtil])
+  box                      Box?                    @relation(fields: [id_box], references: [id_box])
+  circonscription          Circonscription         @relation(fields: [id_circon], references: [id_circon])
+  commission               Commission?             @relation(fields: [id_commission], references: [id_commission])
+  partiPolitique           PartiPolitique          @relation(fields: [id_parti], references: [id_parti])
+  region                   Region                  @relation(fields: [id_region], references: [id_region])
+}
+
+model Box {
+  id_box   Int       @id @default(autoincrement())
+  lib_box  String
+  contact  String
+  idUtil   Int
+  dossiers Dossier[]
+}
+
+model Commission {
+  id_commission Int                @id @default(autoincrement())
+  libelle       String
+  decision      String
+  nom           String
+  dossiers      Dossier[]
+  membres       MembreCommission[]
+}
+
+model MembreCommission {
+  id_membr_commission Int        @id @default(autoincrement())
+  code                String     @unique
+  nom                 String
+  prenom              String
+  role                String
+  id_commission       Int
+  commission          Commission @relation(fields: [id_commission], references: [id_commission])
+  pieces              Piece[]
+}
+
+model BordereauTransmission {
+  idBordTrans        Int          @id @default(autoincrement())
+  NumBordTrans       String       @unique
+  DateTransBordTrans DateTime
+  idUtil             Int?
+  id_dossier         Int
+  utilisateur        Utilisateur? @relation(fields: [idUtil], references: [idUtil])
+  dossier            Dossier      @relation(fields: [id_dossier], references: [id_dossier])
+}
+
+model Conseiller {
+  id_conseiller         Int                         @id @default(autoincrement())
+  nom_conseiller        String
+  pre_conseiller        String
+  num_ordre             String
+  telMtn                String?
+  telMoov               String?
+  DatDecretNatur        DateTime?
+  NumDecretNatur        String?
+  nomPere               String
+  nomMere               String
+  prePere               String
+  preMere               String
+  nationPere            String
+  nationMere            String
+  datNaissMere          DateTime?
+  datNaissPere          DateTime?
+  lieuNaissPere         String
+  lieuNaissMere         String
+  resid                 String
+  adress_postale        String?
+  profession            String
+  sexe                  String
+  domicile              String
+  num_electeur          String                      @unique
+  lieu_naissance        String
+  date_naissance        DateTime
+  idUtil                Int?
+  nationalite           String                      @default("Ivoirienne")
+  id_dossier            Int
+  id_parti              Int?
+  num_cni               String                      @unique
+  date_expiration_cni   DateTime?
+  date_delivrance_cni   DateTime?
+  cni_valide            Boolean                     @default(false)
+  resideCirconscription Boolean                     @default(true)
+  telOrange             String?
+  statut                StatutValidation            @default(EN_ATTENTE)
+  utilisateur           Utilisateur?                @relation(fields: [idUtil], references: [idUtil])
+  dossier               Dossier                     @relation(fields: [id_dossier], references: [id_dossier])
+  partiPolitique        PartiPolitique?             @relation(fields: [id_parti], references: [id_parti])
+  audits                ConseillerAudit[]
+  listesLEP             ListeElectoraleProvisoire[]
+  pieces                Piece[]
+}
+
+model ConseillerAudit {
+  id_audit          Int          @id @default(autoincrement())
+  id_conseiller     Int?
+  action            ActionAudit
+  anciennes_donnees Json
+  cree_le           DateTime     @default(now())
+  idUtil            Int?
+  utilisateur       Utilisateur? @relation(fields: [idUtil], references: [idUtil])
+  conseiller        Conseiller?  @relation(fields: [id_conseiller], references: [id_conseiller])
+}
+
+model PartiPolitique {
+  id_parti    Int          @id @default(autoincrement())
+  libParti    String
+  conseillers Conseiller[]
+  dossiers    Dossier[]
+}
+
+model Piece {
+  id_piece Int @id @default(autoincrement())
+
+  // Informations de la pièce
+  type_piece      TypePiece
+  date_piece      DateTime?
+  lieu_delivrance String?
+
+  // Numérisation
+  url_photo      String?
+  nom_fichier    String?
+  type_fichier   String?
+  taille_fichier Int?
+
+  est_numerise      Boolean   @default(false)
+  date_numerisation DateTime?
+
+  // Validation
+  motif_rejet       String?
+  date_verification DateTime?
+  statut            StatutValidation @default(EN_ATTENTE)
+
+  // Agent de numérisation
+  id_agent_numerisation Int?
+  agentNumerisation     Utilisateur? @relation("AgentNumerisationPieces", fields: [id_agent_numerisation], references: [idUtil])
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Conseiller
+  id_conseiller Int
+  conseiller    Conseiller @relation(fields: [id_conseiller], references: [id_conseiller], onDelete: Cascade)
+
+  // Vérificateur
+  id_membr_commission Int?
+  verificateur        MembreCommission? @relation(fields: [id_membr_commission], references: [id_membr_commission])
+}
+
+model ListeElectoraleProvisoire {
+  NumFormLEP      String     @id
+  CodeDepartLEP   String
+  LibDepartLEP    String
+  CodeSousPrefLEP String
+  LibSousPrefLEP  String
+  CodeComLEP      String
+  LibComLEP       String
+  CodeLieuVoteLEP String
+  LibLieuVoteLEP  String
+  BureauVoteLEP   String
+  NomJeunFilleLEP String?
+  NomEpousLEP     String?
+  PrenLEP         String
+  SexeLEP         String
+  DateNaisLEP     DateTime
+  LieuNaisLEP     String
+  NomPereLEP      String
+  NomMereLEP      String
+  PrenPereLEP     String
+  PrenMereLEP     String
+  NumElectLEP     String     @unique
+  DateNaisMereLEP DateTime?
+  DateNaisPereLEP DateTime?
+  LieuNaisMerLEP  String?
+  LieuNaisPerLEP  String?
+  AdPhysLEP       String?
+  AdPostLEP       String?
+  ProfesLEP       String?
+  AnneeInscrLEP   Int
+  id_conseiller   Int
+  conseiller      Conseiller @relation(fields: [id_conseiller], references: [id_conseiller])
+}
+
+model Role {
+  IdRole       Int           @id @default(autoincrement())
+  libRole      String        @unique
+  utilisateurs Utilisateur[]
+}
+
+model Utilisateur {
+  idUtil     Int      @id @default(autoincrement())
+  nom_util   String
+  pre_util   String
+  tel_util   String
+  role_desc  String?
+  sexe       String
+  motDePasse String
+  email      String   @unique
+  actif      Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  IdRole     Int
+
+  bordereaux       BordereauTransmission[]
+  conseillers      Conseiller[]
+  conseillerAudits ConseillerAudit[]
+  dossiers         Dossier[]
+  historiActions   HistoriAction[]
+
+  piecesNumerisees Piece[] @relation("AgentNumerisationPieces")
+
+  role Role @relation(fields: [IdRole], references: [IdRole])
+}
+
+model HistoriAction {
+  id_historique Int          @id @default(autoincrement())
+  adress_ip     String
+  action        String
+  support       String
+  description   String
+  date_action   DateTime     @default(now())
+  idUtil        Int?
+  utilisateur   Utilisateur? @relation(fields: [idUtil], references: [idUtil])
+}
+
+enum TypePiece {
+  EXTRAIT_NAISSANCE
+  CERTIFICAT_NATIONALITE
+  CASIER_JUDICIAIRE
+  ATTESTATION_FISCALE
+  ATTESTATION_RESIDENCE
+  DECLARATION_CANDIDATURE
+  LETTRE_INVESTITURE
+  RECU_CAUTIONNEMENT
+}
+
+enum StatutValidation {
+  EN_ATTENTE
+  VALIDE
+  REJETE
+}
+
+enum ActionAudit {
+  UPDATE
+  DELETE
+  CREATE
+}
